@@ -26,6 +26,6 @@ func NewLoan(req LoanRequest, now time.Time) (Loan, error) {
 		ToolID:     req.ToolID,
 		BorrowedAt: now,
 		DueAt:      now.AddDate(0, 0, req.Days),
-		Notes:      append([]string(nil), req.Notes...),
+		Notes:      req.Notes,
 	}, nil
 }

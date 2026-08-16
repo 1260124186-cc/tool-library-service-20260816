@@ -191,7 +191,7 @@ func (c *memoryAuditCursor) Close() error {
 
 func cloneLoan(loan domain.Loan) domain.Loan {
 	copy := loan
-	copy.Notes = append([]string(nil), loan.Notes...)
+	copy.Notes = loan.Notes
 	if loan.ReturnedAt != nil {
 		returned := *loan.ReturnedAt
 		copy.ReturnedAt = &returned

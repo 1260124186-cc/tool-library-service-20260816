@@ -57,7 +57,7 @@ func (r *MemoryRepository) GetTool(ctx context.Context, id string) (*domain.Tool
 	defer r.mu.RUnlock()
 	tool, ok := r.tools[id]
 	if !ok {
-		return nil, true, nil
+		return nil, false, nil
 	}
 	copy := *tool
 	return &copy, true, nil

@@ -33,7 +33,7 @@ func (s *LoanService) CreateLoan(ctx context.Context, req domain.LoanRequest) (d
 	if err != nil {
 		return domain.Loan{}, err
 	}
-	if !found {
+	if !found || tool == nil {
 		return domain.Loan{}, domain.ErrToolNotFound
 	}
 	if !tool.Available {

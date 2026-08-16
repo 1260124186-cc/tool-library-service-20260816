@@ -10,9 +10,6 @@ func ValidateLoanRequest(req LoanRequest) error {
 	if strings.TrimSpace(req.MemberID) == "" || strings.TrimSpace(req.ToolID) == "" {
 		return fmt.Errorf("%w: member and tool are required", ErrInvalidLoan)
 	}
-	if req.Days < 1 || req.Days > 30 {
-		return fmt.Errorf("%w: days must be between 1 and 30", ErrInvalidLoan)
-	}
 	return nil
 }
 

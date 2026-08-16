@@ -45,6 +45,30 @@ func TestCreateLoanRejectsUnknownTool(t *testing.T) {
 	}
 }
 
+type countingRepository struct {
+	store.Repository
+	memberLookups int
+}
+
+func (r *countingRepository) GetMember(ctx context.Context, id string) (*domain.Member, bool, error) {
+	r.memberLookups++
+	return r.Repository.GetMember(ctx, id)
+}
+
+func TestCreateLoanRejectsInvalidDurationBeforeRepositoryAccess(t *testing.T) {
+	repo := &countingRepository{Repository: store.NewMemoryRepository()}
+	svc := NewLoanService(repo)
+	_, err := svc.CreateLoan(context.Background(), domain.LoanRequest{
+		MemberID: "member-001", ToolID: "tool-drill", Days: 0,
+	})
+	if !errors.Is(err, domain.ErrInvalidLoan) {
+		t.Fatalf("CreateLoan() error = %v, want invalid loan", err)
+	}
+	if repo.memberLookups != 0 {
+		t.Fatalf("CreateLoan() looked up members %d times for invalid input", repo.memberLookups)
+	}
+}
+
 func TestDailyActivityPropagatesAuditCloseError(t *testing.T) {
 	repo := store.NewMemoryRepository()
 	closeErr := errors.New("audit close failed")

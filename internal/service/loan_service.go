@@ -43,7 +43,7 @@ func (s *LoanService) CreateLoan(ctx context.Context, req domain.LoanRequest) (d
 	if err != nil {
 		return domain.Loan{}, err
 	}
-	if err := s.repo.SaveLoan(context.Background(), loan); err != nil {
+	if err := s.repo.SaveLoan(ctx, loan); err != nil {
 		return domain.Loan{}, err
 	}
 	if err := s.repo.SetToolAvailability(ctx, tool.ID, false); err != nil {

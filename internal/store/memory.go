@@ -78,6 +78,9 @@ func (r *MemoryRepository) SetToolAvailability(ctx context.Context, id string, a
 }
 
 func (r *MemoryRepository) SaveLoan(ctx context.Context, loan domain.Loan) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.loans[loan.ID] = cloneLoan(loan)

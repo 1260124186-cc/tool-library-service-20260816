@@ -75,6 +75,10 @@ func TestCreateLoanCancellationDoesNotPersistLoan(t *testing.T) {
 	if len(loans) != 0 {
 		t.Fatalf("canceled request stored loans: %+v", loans)
 	}
+	tool, found, toolErr := base.GetTool(context.Background(), "tool-drill")
+	if toolErr != nil || !found || !tool.Available {
+		t.Fatalf("tool after canceled request = %+v, found=%v, error=%v", tool, found, toolErr)
+	}
 }
 
 func TestDailyActivityPropagatesAuditCloseError(t *testing.T) {

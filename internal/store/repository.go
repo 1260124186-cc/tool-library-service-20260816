@@ -17,6 +17,7 @@ type Repository interface {
 	GetTool(context.Context, string) (*domain.Tool, bool, error)
 	SetToolAvailability(context.Context, string, bool) error
 	SaveLoan(context.Context, domain.Loan) error
+	SaveLoanAndMarkToolBorrowed(context.Context, domain.Loan) error
 	GetLoan(context.Context, string) (*domain.Loan, bool, error)
 	UpdateLoan(context.Context, domain.Loan) error
 	ListMemberLoans(context.Context, string) ([]domain.Loan, error)

@@ -80,7 +80,40 @@ func (r *MemoryRepository) SetToolAvailability(ctx context.Context, id string, a
 func (r *MemoryRepository) SaveLoan(ctx context.Context, loan domain.Loan) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	r.loans[loan.ID] = cloneLoan(loan)
+	return nil
+}
+
+func (r *MemoryRepository) SaveLoanAndMarkToolBorrowed(ctx context.Context, loan domain.Loan) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	tool, ok := r.tools[loan.ToolID]
+	if !ok {
+		return domain.ErrToolNotFound
+	}
+	if !tool.Available {
+		return domain.ErrToolUnavailable
+	}
+
+	r.loans[loan.ID] = cloneLoan(loan)
+	if err := ctx.Err(); err != nil {
+		delete(r.loans, loan.ID)
+		return err
+	}
+
+	tool.Available = false
+	if err := ctx.Err(); err != nil {
+		tool.Available = true
+		delete(r.loans, loan.ID)
+		return err
+	}
 	return nil
 }
 

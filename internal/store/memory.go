@@ -191,12 +191,23 @@ func (c *memoryAuditCursor) Close() error {
 
 func cloneLoan(loan domain.Loan) domain.Loan {
 	copy := loan
-	copy.Notes = loan.Notes
+	// Notes 是切片，浅拷贝会共享底层数组，必须深拷贝以保证存储副本与外部独立
+	copy.Notes = cloneNotes(loan.Notes)
 	if loan.ReturnedAt != nil {
 		returned := *loan.ReturnedAt
 		copy.ReturnedAt = &returned
 	}
 	return copy
+}
+
+// cloneNotes 返回备注切片的独立副本
+func cloneNotes(notes []string) []string {
+	if len(notes) == 0 {
+		return nil
+	}
+	cp := make([]string, len(notes))
+	copy(cp, notes)
+	return cp
 }
 
 func sameDay(left, right time.Time) bool {

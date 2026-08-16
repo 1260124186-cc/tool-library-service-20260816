@@ -26,6 +26,16 @@ func NewLoan(req LoanRequest, now time.Time) (Loan, error) {
 		ToolID:     req.ToolID,
 		BorrowedAt: now,
 		DueAt:      now.AddDate(0, 0, req.Days),
-		Notes:      req.Notes,
+		Notes:      cloneNotes(req.Notes),
 	}, nil
+}
+
+// cloneNotes 返回备注切片的独立副本，避免与调用方共享底层数组导致数据串扰
+func cloneNotes(notes []string) []string {
+	if len(notes) == 0 {
+		return nil
+	}
+	cp := make([]string, len(notes))
+	copy(cp, notes)
+	return cp
 }

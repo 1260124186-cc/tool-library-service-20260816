@@ -1,0 +1,12 @@
+.git
+.codex
+*.log
+*.patch
+*.diff
+*.tmp
+*.test
+*.out
+bin/
+tmp/
+BUG_REPRO.md
+private-registry*.json

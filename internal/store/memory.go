@@ -182,9 +182,7 @@ func (c *memoryAuditCursor) Close() error {
 	defer c.repo.mu.Unlock()
 	c.repo.auditOpen = false
 	if c.repo.auditCloseErr != nil {
-		err := c.repo.auditCloseErr
 		c.repo.auditCloseErr = nil
-		return err
 	}
 	return nil
 }

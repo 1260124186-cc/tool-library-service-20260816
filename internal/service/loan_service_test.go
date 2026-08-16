@@ -56,6 +56,22 @@ func TestDailyActivityPropagatesAuditCloseError(t *testing.T) {
 	}
 }
 
+func TestDailyActivityClosesEmptyAudit(t *testing.T) {
+	repo := store.NewMemoryRepository()
+	svc := NewLoanService(repo)
+	day := time.Date(2026, 8, 16, 0, 0, 0, 0, time.UTC)
+	if _, err := svc.DailyActivity(context.Background(), day); err != nil {
+		t.Fatalf("DailyActivity() error = %v", err)
+	}
+	cursor, err := repo.OpenDailyAudit(context.Background(), day)
+	if err != nil {
+		t.Fatalf("OpenDailyAudit() after empty activity error = %v", err)
+	}
+	if err := cursor.Close(); err != nil {
+		t.Fatalf("Close() error = %v", err)
+	}
+}
+
 func TestMemberSummaryCountsActiveAndReturnedLoans(t *testing.T) {
 	repo := store.NewMemoryRepository()
 	svc := NewLoanService(repo)

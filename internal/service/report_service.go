@@ -28,13 +28,16 @@ func (s *LoanService) DailyActivity(ctx context.Context, day time.Time) (activit
 	if err != nil {
 		return domain.DailyActivity{}, err
 	}
-	defer func() {
-		if closeErr := cursor.Close(); err == nil && closeErr != nil {
-			err = closeErr
-		}
-	}()
+	firstLoan, found, nextErr := cursor.Next()
+	if nextErr != nil {
+		return domain.DailyActivity{}, nextErr
+	}
+	if !found {
+		return domain.ActivityOnDate(nil, day), nil
+	}
+	defer cursor.Close()
 
-	var loans []domain.Loan
+	loans := []domain.Loan{firstLoan}
 	for {
 		loan, ok, nextErr := cursor.Next()
 		if nextErr != nil {

@@ -22,7 +22,12 @@ func TestNewLoanCopiesNotesAndSetsDueDate(t *testing.T) {
 }
 
 func TestValidateLoanRequestRejectsInvalidDays(t *testing.T) {
-	if err := ValidateLoanRequest(LoanRequest{MemberID: "member-001", ToolID: "tool-drill", Days: 0}); err == nil {
-		t.Fatal("ValidateLoanRequest() accepted zero days")
+	for _, days := range []int{0, maxLoanDays + 1} {
+		if err := ValidateLoanRequest(LoanRequest{MemberID: "member-001", ToolID: "tool-drill", Days: days}); err == nil {
+			t.Fatalf("ValidateLoanRequest() accepted %d days", days)
+		}
+	}
+	if err := ValidateLoanRequest(LoanRequest{MemberID: "member-001", ToolID: "tool-drill", Days: maxLoanDays}); err != nil {
+		t.Fatalf("ValidateLoanRequest() rejected maximum duration: %v", err)
 	}
 }

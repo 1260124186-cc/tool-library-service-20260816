@@ -6,9 +6,14 @@ import (
 	"time"
 )
 
+const maxLoanDays = 30
+
 func ValidateLoanRequest(req LoanRequest) error {
 	if strings.TrimSpace(req.MemberID) == "" || strings.TrimSpace(req.ToolID) == "" {
 		return fmt.Errorf("%w: member and tool are required", ErrInvalidLoan)
+	}
+	if req.Days < 1 || req.Days > maxLoanDays {
+		return fmt.Errorf("%w: days must be between 1 and %d", ErrInvalidLoan, maxLoanDays)
 	}
 	return nil
 }

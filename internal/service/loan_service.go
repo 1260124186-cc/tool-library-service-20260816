@@ -19,6 +19,9 @@ func NewLoanService(repo store.Repository) *LoanService {
 }
 
 func (s *LoanService) CreateLoan(ctx context.Context, req domain.LoanRequest) (domain.Loan, error) {
+	if err := domain.ValidateLoanRequest(req); err != nil {
+		return domain.Loan{}, err
+	}
 	member, found, err := s.repo.GetMember(ctx, req.MemberID)
 	if err != nil {
 		return domain.Loan{}, err

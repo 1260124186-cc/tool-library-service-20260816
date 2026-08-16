@@ -48,6 +48,7 @@ func TestCreateLoanRejectsUnknownTool(t *testing.T) {
 type countingRepository struct {
 	store.Repository
 	memberLookups int
+	toolLookups   int
 }
 
 func (r *countingRepository) GetMember(ctx context.Context, id string) (*domain.Member, bool, error) {
@@ -55,17 +56,24 @@ func (r *countingRepository) GetMember(ctx context.Context, id string) (*domain.
 	return r.Repository.GetMember(ctx, id)
 }
 
+func (r *countingRepository) GetTool(ctx context.Context, id string) (*domain.Tool, bool, error) {
+	r.toolLookups++
+	return r.Repository.GetTool(ctx, id)
+}
+
 func TestCreateLoanRejectsInvalidDurationBeforeRepositoryAccess(t *testing.T) {
-	repo := &countingRepository{Repository: store.NewMemoryRepository()}
-	svc := NewLoanService(repo)
-	_, err := svc.CreateLoan(context.Background(), domain.LoanRequest{
-		MemberID: "member-001", ToolID: "tool-drill", Days: 0,
-	})
-	if !errors.Is(err, domain.ErrInvalidLoan) {
-		t.Fatalf("CreateLoan() error = %v, want invalid loan", err)
-	}
-	if repo.memberLookups != 0 {
-		t.Fatalf("CreateLoan() looked up members %d times for invalid input", repo.memberLookups)
+	for _, days := range []int{0, 31} {
+		repo := &countingRepository{Repository: store.NewMemoryRepository()}
+		svc := NewLoanService(repo)
+		_, err := svc.CreateLoan(context.Background(), domain.LoanRequest{
+			MemberID: "member-001", ToolID: "tool-drill", Days: days,
+		})
+		if !errors.Is(err, domain.ErrInvalidLoan) {
+			t.Fatalf("CreateLoan() error = %v, want invalid loan", err)
+		}
+		if repo.memberLookups != 0 || repo.toolLookups != 0 {
+			t.Fatalf("CreateLoan() accessed repository for %d days: members=%d tools=%d", days, repo.memberLookups, repo.toolLookups)
+		}
 	}
 }
 

@@ -45,6 +45,38 @@ func TestCreateLoanRejectsUnknownTool(t *testing.T) {
 	}
 }
 
+type cancelAfterToolRepository struct {
+	store.Repository
+	cancel context.CancelFunc
+}
+
+func (r *cancelAfterToolRepository) GetTool(ctx context.Context, id string) (*domain.Tool, bool, error) {
+	tool, found, err := r.Repository.GetTool(ctx, id)
+	r.cancel()
+	return tool, found, err
+}
+
+func TestCreateLoanCancellationDoesNotPersistLoan(t *testing.T) {
+	base := store.NewMemoryRepository()
+	ctx, cancel := context.WithCancel(context.Background())
+	repo := &cancelAfterToolRepository{Repository: base, cancel: cancel}
+	svc := NewLoanService(repo)
+
+	_, err := svc.CreateLoan(ctx, domain.LoanRequest{
+		MemberID: "member-001", ToolID: "tool-drill", Days: 2,
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("CreateLoan() error = %v, want context canceled", err)
+	}
+	loans, listErr := base.ListMemberLoans(context.Background(), "member-001")
+	if listErr != nil {
+		t.Fatalf("ListMemberLoans() error = %v", listErr)
+	}
+	if len(loans) != 0 {
+		t.Fatalf("canceled request stored loans: %+v", loans)
+	}
+}
+
 func TestDailyActivityPropagatesAuditCloseError(t *testing.T) {
 	repo := store.NewMemoryRepository()
 	closeErr := errors.New("audit close failed")

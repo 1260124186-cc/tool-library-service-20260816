@@ -37,3 +37,14 @@ func TestMemoryRepositoryClosesDailyAudit(t *testing.T) {
 		t.Fatalf("second OpenDailyAudit() error = %v", err)
 	}
 }
+
+func TestMissingToolIsNotReportedAsFound(t *testing.T) {
+	repo := NewMemoryRepository()
+	tool, found, err := repo.GetTool(context.Background(), "missing-tool")
+	if err != nil {
+		t.Fatalf("GetTool() error = %v", err)
+	}
+	if found || tool != nil {
+		t.Fatalf("GetTool() = (%+v, %v), want (nil, false)", tool, found)
+	}
+}

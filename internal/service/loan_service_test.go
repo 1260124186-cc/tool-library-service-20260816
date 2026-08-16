@@ -45,6 +45,25 @@ func TestCreateLoanRejectsUnknownTool(t *testing.T) {
 	}
 }
 
+type nilToolRepository struct {
+	store.Repository
+}
+
+func (nilToolRepository) GetTool(context.Context, string) (*domain.Tool, bool, error) {
+	return nil, true, nil
+}
+
+func TestCreateLoanHandlesNilToolFromRepository(t *testing.T) {
+	repo := nilToolRepository{Repository: store.NewMemoryRepository()}
+	svc := NewLoanService(repo)
+	_, err := svc.CreateLoan(context.Background(), domain.LoanRequest{
+		MemberID: "member-001", ToolID: "tool-drill", Days: 2,
+	})
+	if !errors.Is(err, domain.ErrToolNotFound) {
+		t.Fatalf("CreateLoan() error = %v, want tool not found", err)
+	}
+}
+
 func TestDailyActivityPropagatesAuditCloseError(t *testing.T) {
 	repo := store.NewMemoryRepository()
 	closeErr := errors.New("audit close failed")

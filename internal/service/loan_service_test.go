@@ -45,6 +45,43 @@ func TestCreateLoanRejectsUnknownTool(t *testing.T) {
 	}
 }
 
+func TestCreateLoanReturnsNotesIndependentFromStoredLoan(t *testing.T) {
+	repo := store.NewMemoryRepository()
+	svc := NewLoanService(repo)
+	now := time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC)
+	svc.clock = func() time.Time { return now }
+
+	request := domain.LoanRequest{
+		MemberID: "member-001",
+		ToolID:   "tool-drill",
+		Days:     2,
+		Notes:    []string{"replace a shelf"},
+	}
+	loan, err := svc.CreateLoan(context.Background(), request)
+	if err != nil {
+		t.Fatalf("CreateLoan() error = %v", err)
+	}
+
+	request.Notes[0] = "caller changed request"
+	loan.Notes[0] = "caller changed response"
+
+	summary, err := svc.MemberSummary(context.Background(), request.MemberID)
+	if err != nil {
+		t.Fatalf("MemberSummary() error = %v", err)
+	}
+	if got := summary.ActiveLoans[0].Notes[0]; got != "replace a shelf" {
+		t.Fatalf("stored notes changed through caller mutation: %q", got)
+	}
+
+	activity, err := svc.DailyActivity(context.Background(), now)
+	if err != nil {
+		t.Fatalf("DailyActivity() error = %v", err)
+	}
+	if got := activity.Loans[0].Notes[0]; got != "replace a shelf" {
+		t.Fatalf("report notes changed through caller mutation: %q", got)
+	}
+}
+
 func TestDailyActivityPropagatesAuditCloseError(t *testing.T) {
 	repo := store.NewMemoryRepository()
 	closeErr := errors.New("audit close failed")

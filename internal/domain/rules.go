@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -26,6 +27,6 @@ func NewLoan(req LoanRequest, now time.Time) (Loan, error) {
 		ToolID:     req.ToolID,
 		BorrowedAt: now,
 		DueAt:      now.AddDate(0, 0, req.Days),
-		Notes:      req.Notes,
+		Notes:      slices.Clone(req.Notes),
 	}, nil
 }

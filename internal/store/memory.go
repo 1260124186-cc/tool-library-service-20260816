@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -191,7 +192,7 @@ func (c *memoryAuditCursor) Close() error {
 
 func cloneLoan(loan domain.Loan) domain.Loan {
 	copy := loan
-	copy.Notes = loan.Notes
+	copy.Notes = slices.Clone(loan.Notes)
 	if loan.ReturnedAt != nil {
 		returned := *loan.ReturnedAt
 		copy.ReturnedAt = &returned

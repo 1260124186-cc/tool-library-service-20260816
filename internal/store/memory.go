@@ -181,10 +181,9 @@ func (c *memoryAuditCursor) Close() error {
 	c.repo.mu.Lock()
 	defer c.repo.mu.Unlock()
 	c.repo.auditOpen = false
-	if c.repo.auditCloseErr != nil {
-		c.repo.auditCloseErr = nil
-	}
-	return nil
+	closeErr := c.repo.auditCloseErr
+	c.repo.auditCloseErr = nil
+	return closeErr
 }
 
 func cloneLoan(loan domain.Loan) domain.Loan {

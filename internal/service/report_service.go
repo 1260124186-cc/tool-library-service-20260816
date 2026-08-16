@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/1260124186-cc/tool-library-service-20260816/internal/domain"
@@ -28,16 +29,12 @@ func (s *LoanService) DailyActivity(ctx context.Context, day time.Time) (activit
 	if err != nil {
 		return domain.DailyActivity{}, err
 	}
-	firstLoan, found, nextErr := cursor.Next()
-	if nextErr != nil {
-		return domain.DailyActivity{}, nextErr
-	}
-	if !found {
-		return domain.ActivityOnDate(nil, day), nil
-	}
-	defer cursor.Close()
 
-	loans := []domain.Loan{firstLoan}
+	defer func() {
+		err = errors.Join(err, cursor.Close())
+	}()
+
+	var loans []domain.Loan
 	for {
 		loan, ok, nextErr := cursor.Next()
 		if nextErr != nil {

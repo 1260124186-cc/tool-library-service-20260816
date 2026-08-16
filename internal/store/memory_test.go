@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -35,5 +36,22 @@ func TestMemoryRepositoryClosesDailyAudit(t *testing.T) {
 	}
 	if _, err := repo.OpenDailyAudit(context.Background(), time.Now()); err != nil {
 		t.Fatalf("second OpenDailyAudit() error = %v", err)
+	}
+}
+
+func TestMemoryRepositoryReturnsAuditCloseErrorAfterReleasingAudit(t *testing.T) {
+	repo := NewMemoryRepository()
+	closeErr := errors.New("audit close failed")
+	repo.SetAuditCloseError(closeErr)
+
+	cursor, err := repo.OpenDailyAudit(context.Background(), time.Now())
+	if err != nil {
+		t.Fatalf("OpenDailyAudit() error = %v", err)
+	}
+	if err := cursor.Close(); !errors.Is(err, closeErr) {
+		t.Fatalf("Close() error = %v, want close error", err)
+	}
+	if _, err := repo.OpenDailyAudit(context.Background(), time.Now()); err != nil {
+		t.Fatalf("OpenDailyAudit() after close error = %v", err)
 	}
 }

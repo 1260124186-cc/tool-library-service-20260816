@@ -50,9 +50,19 @@ func TestDailyActivityPropagatesAuditCloseError(t *testing.T) {
 	closeErr := errors.New("audit close failed")
 	repo.SetAuditCloseError(closeErr)
 	svc := NewLoanService(repo)
-	_, err := svc.DailyActivity(context.Background(), time.Date(2026, 8, 16, 0, 0, 0, 0, time.UTC))
+	day := time.Date(2026, 8, 16, 0, 0, 0, 0, time.UTC)
+
+	_, err := svc.DailyActivity(context.Background(), day)
 	if !errors.Is(err, closeErr) {
 		t.Fatalf("DailyActivity() error = %v, want close error", err)
+	}
+
+	cursor, err := repo.OpenDailyAudit(context.Background(), day)
+	if err != nil {
+		t.Fatalf("OpenDailyAudit() after close error = %v", err)
+	}
+	if err := cursor.Close(); err != nil {
+		t.Fatalf("Close() error = %v", err)
 	}
 }
 
@@ -69,6 +79,34 @@ func TestDailyActivityClosesEmptyAudit(t *testing.T) {
 	}
 	if err := cursor.Close(); err != nil {
 		t.Fatalf("Close() error = %v", err)
+	}
+}
+
+func TestDailyActivityKeepsActivityStatistics(t *testing.T) {
+	repo := store.NewMemoryRepository()
+	svc := NewLoanService(repo)
+	day := time.Date(2026, 8, 16, 0, 0, 0, 0, time.UTC)
+	returnedAt := day.Add(15 * time.Hour)
+
+	for _, loan := range []domain.Loan{
+		{ID: "borrowed-on-day", BorrowedAt: day.Add(9 * time.Hour)},
+		{ID: "returned-on-day", BorrowedAt: day.AddDate(0, 0, -1), ReturnedAt: &returnedAt},
+		{ID: "outside-day", BorrowedAt: day.AddDate(0, 0, -2)},
+	} {
+		if err := repo.SaveLoan(context.Background(), loan); err != nil {
+			t.Fatalf("SaveLoan() error = %v", err)
+		}
+	}
+
+	report, err := svc.DailyActivity(context.Background(), day)
+	if err != nil {
+		t.Fatalf("DailyActivity() error = %v", err)
+	}
+	if report.LoanCount != 1 || report.ReturnCount != 1 || len(report.Loans) != 1 {
+		t.Fatalf("unexpected report: %+v", report)
+	}
+	if report.Loans[0].ID != "borrowed-on-day" {
+		t.Fatalf("reported loan = %q, want borrowed-on-day", report.Loans[0].ID)
 	}
 }
 
